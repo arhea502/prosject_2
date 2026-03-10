@@ -336,35 +336,7 @@ Prosjektet dokumenteres med:
 
 ---
 
-# Milepæler
 
-## Uke 1–2
-
-Planlegging og database-design
-
-## Uke 3
-
-Flask server og autentisering
-
-## Uke 4
-
-CRUD-funksjoner for admin
-
-## Uke 5
-
-Frontend og navigasjon
-
-## Uke 6
-
-Oppgaver og interaktivitet
-
-## Uke 7
-
-Testing og feilretting
-
-## Uke 8
-
-Ferdig prosjekt og presentasjon
 
 ---
 
