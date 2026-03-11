@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Brukersvar – {{ item.title or item.content[:40] }}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="/admin">Admin</a><span>/</span>
+  <span>Brukersvar</span>
+</div>
+
+<div class="page-header">
+  <h1>Brukersvar <span>– {{ item.title or 'Oppgave' }}</span></h1>
+  <p style="margin-top:.5rem;color:var(--text-muted);">{{ item.content[:120] }}{% if item.content|length > 120 %}…{% endif %}</p>
+</div>
+
+{% if rows %}
+<div class="card">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Bruker</th>
+        <th>Status</th>
+        {% if item.item_type == 'open' %}<th>Svar</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td style="font-weight:700;">{{ row.username }}</td>
+        <td>
+          {% if item.item_type == 'quiz' %}
+            {% if row.correct %}
+              <span style="color:var(--success);">✅ Riktig</span>
+            {% else %}
+              <span style="color:var(--danger);">❌ Feil</span>
+            {% endif %}
+          {% else %}
+            <span style="color:var(--success);">✅ Levert</span>
+          {% endif %}
+        </td>
+        {% if item.item_type == 'open' %}
+        <td style="color:var(--text);font-size:.85rem;max-width:400px;white-space:pre-wrap;">{{ row.answer_text or '—' }}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div style="margin-top:1rem;font-size:.8rem;color:var(--text-muted);">
+  {{ rows|length }} bruker{% if rows|length != 1 %}e{% endif %} har svart
+</div>
+
+{% else %}
+<div class="empty">
+  <div class="empty-icon">📭</div>
+  <div>Ingen brukere har svart på denne oppgaven enda.</div>
+</div>
+{% endif %}
+
+<div style="margin-top:2rem;">
+  <a href="/admin" class="btn btn-secondary">← Tilbake til admin</a>
+</div>
+{% endblock %}

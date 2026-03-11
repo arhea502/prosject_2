@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Admin-oppsett{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:center;padding-top:3rem;">
+  <div style="width:100%;max-width:420px;">
+    <div class="page-header"><h1>🔐 Admin-<span>oppsett</span></h1><p>Bytt brukernavn og passord for admin</p></div>
+    <div class="form-card" style="max-width:100%;">
+      <form method="POST" action="/admin/setup">
+        <div class="form-group"><label>Gammelt passord</label><input type="password" name="old_password" required></div>
+        <div class="form-group"><label>Nytt brukernavn</label><input type="text" name="new_username" value="admin"></div>
+        <div class="form-group"><label>Nytt passord</label><input type="password" name="new_password" required></div>
+        <div class="form-group"><label>Bekreft nytt passord</label><input type="password" name="confirm" required></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:.75rem;">Lagre →</button>
+      </form>
+      <div style="text-align:center;margin-top:1rem;"><a href="/login" style="color:var(--text-muted);font-size:.8rem;text-decoration:none;">← Tilbake</a></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

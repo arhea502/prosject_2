@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Logg inn{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:center;align-items:center;min-height:70vh;">
+  <div style="width:100%;max-width:420px;">
+    <div style="text-align:center;margin-bottom:2rem;">
+      <div style="font-size:2.5rem;margin-bottom:.5rem;">⌨️</div>
+      <h1 style="font-family:var(--font-head);font-size:1.6rem;font-weight:800;">IT-Læringsplattform</h1>
+      <p style="color:var(--text-muted);font-size:.8rem;margin-top:.3rem;">Logg inn for å fortsette</p>
+    </div>
+    <div style="background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.3);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.25rem;">
+      <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:.6rem;font-weight:700;">🔑 Standard admin-konto</div>
+      <div style="font-size:.82rem;color:var(--text);line-height:1.8;">
+        Brukernavn: <code style="background:var(--bg3);padding:1px 6px;border-radius:4px;color:var(--accent);">admin</code><br>
+        Passord: <code style="background:var(--bg3);padding:1px 6px;border-radius:4px;color:var(--accent);">admin123</code>
+      </div>
+      <div style="margin-top:.75rem;font-size:.75rem;color:var(--text-muted);">
+        Logg inn som admin for å lage seksjoner, emner og oppgaver.
+        <a href="/admin/setup" style="color:var(--accent);text-decoration:none;">Bytt passord →</a>
+      </div>
+    </div>
+    <div class="form-card" style="max-width:100%;">
+      <form method="POST" action="/login">
+        <div class="form-group">
+          <label>Brukernavn</label>
+          <input type="text" name="username" placeholder="ditt brukernavn" required autofocus>
+        </div>
+        <div class="form-group">
+          <label>Passord</label>
+          <input type="password" name="password" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:.75rem;">Logg inn →</button>
+      </form>
+      <div style="text-align:center;margin-top:1.25rem;font-size:.8rem;color:var(--text-muted);">
+        Har du ikke konto? <a href="/register" style="color:var(--accent);text-decoration:none;">Registrer deg</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

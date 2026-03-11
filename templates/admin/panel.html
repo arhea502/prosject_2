@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Admin-panel{% endblock %}
+{% block content %}
+<div class="page-header flex justify-between items-center">
+  <div><h1><span>Admin</span>-panel</h1><p>Administrer seksjoner, emner og læringsinnhold</p></div>
+  <a href="/admin/section/new" class="btn btn-primary">+ Ny seksjon</a>
+</div>
+
+{% for section in sections %}
+<div style="margin-bottom:1rem;" id="sec-wrap-{{ section.id }}">
+
+  <div class="card" style="margin-bottom:.5rem;cursor:pointer;" onclick="toggleSection({{ section.id }})">
+    <div class="flex justify-between items-center">
+      <div style="display:flex;align-items:center;gap:.75rem;">
+        <span id="sec-arrow-{{ section.id }}" style="color:var(--accent);font-size:.9rem;transition:transform .2s;">▼</span>
+        <div>
+          <div style="font-family:var(--font-head);font-weight:700;font-size:1.1rem;">{{ section.icon }} {{ section.title }}</div>
+          <div style="color:var(--text-muted);font-size:.8rem;">{{ section.description }}</div>
+        </div>
+      </div>
+      <div class="flex gap-2" onclick="event.stopPropagation()">
+        <a href="/admin/section/{{ section.id }}/subsection/new" class="btn btn-secondary btn-sm">+ Emne</a>
+        <a href="/admin/section/{{ section.id }}/edit" class="btn btn-secondary btn-sm">Rediger</a>
+        <form method="POST" action="/admin/section/{{ section.id }}/delete" onsubmit="return confirm('Slette seksjonen og alt innhold?')">
+          <button type="submit" class="btn btn-danger btn-sm">Slett</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="sec-body-{{ section.id }}">
+    {% for sub in section.subsections %}
+    <div style="margin-left:1.5rem;margin-bottom:.5rem;" id="sub-wrap-{{ sub.id }}">
+
+      <div class="card" style="border-left:3px solid var(--accent2);cursor:pointer;" onclick="toggleSub({{ sub.id }})">
+        <div class="flex justify-between items-center">
+          <div style="display:flex;align-items:center;gap:.75rem;">
+            <span id="sub-arrow-{{ sub.id }}" style="color:var(--accent2);font-size:.8rem;transition:transform .2s;">▼</span>
+            <div>
+              <div style="font-weight:700;font-size:.95rem;">📄 {{ sub.title }}</div>
+              <div style="color:var(--text-muted);font-size:.78rem;">
+                {{ sub.description }}
+                <span style="margin-left:.5rem;color:var(--border);">· {{ sub.items|length }} element{% if sub.items|length != 1 %}er{% endif %}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2" onclick="event.stopPropagation()">
+            <a href="/admin/subsection/{{ sub.id }}/item/new" class="btn btn-primary btn-sm">+ Element</a>
+            <a href="/admin/subsection/{{ sub.id }}/edit" class="btn btn-secondary btn-sm">Rediger</a>
+            <form method="POST" action="/admin/subsection/{{ sub.id }}/delete" onsubmit="return confirm('Slette emnet?')">
+              <button type="submit" class="btn btn-danger btn-sm">Slett</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div id="sub-body-{{ sub.id }}" style="margin-left:.5rem;">
+        {% if sub.items %}
+        <div class="card" style="border-top:none;border-radius:0 0 12px 12px;padding:.75rem 1rem;">
+          <table class="admin-table">
+            <thead><tr><th>Type</th><th>Tittel / Innhold</th><th></th></tr></thead>
+            <tbody>
+              {% for item in sub.items %}
+              <tr>
+                <td><span class="badge badge-{{ item.item_type }}">
+                  {% if item.item_type == 'markdown' %}📘 Forklaring
+                  {% elif item.item_type == 'quiz' %}🎯 Quiz
+                  {% else %}✏️ Oppgave{% endif %}
+                </span></td>
+                <td style="color:var(--text-muted);">
+                  {% if item.title %}<strong style="color:var(--text);">{{ item.title }}</strong><br>{% endif %}
+                  {{ item.content[:80] }}{% if item.content|length > 80 %}…{% endif %}
+                </td>
+                <td class="flex gap-2">
+                  <a href="/admin/item/{{ item.id }}/answers" class="btn btn-secondary btn-sm">👥 Svar</a>
+                  <a href="/admin/item/{{ item.id }}/edit" class="btn btn-secondary btn-sm">Rediger</a>
+                  <form method="POST" action="/admin/item/{{ item.id }}/delete" onsubmit="return confirm('Slette?')">
+                    <button type="submit" class="btn btn-danger btn-sm">Slett</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div style="color:var(--text-muted);font-size:.8rem;padding:.5rem 1rem;">Ingen elementer. Klikk "+ Element".</div>
+        {% endif %}
+      </div>
+
+    </div>
+    {% endfor %}
+
+    {% if not section.subsections %}
+    <div style="color:var(--text-muted);font-size:.8rem;padding:.5rem 1.5rem;">Ingen emner. Klikk "+ Emne".</div>
+    {% endif %}
+  </div>
+
+</div>
+{% else %}
+<div class="empty"><div class="empty-icon">🗂️</div><div>Ingen seksjoner. Klikk "+ Ny seksjon".</div></div>
+{% endfor %}
+
+<div class="divider"></div>
+<div class="section-title">Brukere</div>
+<div class="card">
+  <table class="admin-table">
+    <thead><tr><th>ID</th><th>Brukernavn</th><th>Rolle</th></tr></thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td style="color:var(--text-muted);">{{ user.id }}</td>
+        <td>{{ user.username }}</td>
+        <td><span class="nav-badge {% if user.role == 'admin' %}admin{% endif %}">{{ user.role }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+function toggleSection(id) {
+  const body  = document.getElementById(`sec-body-${id}`);
+  const arrow = document.getElementById(`sec-arrow-${id}`);
+  const open  = body.style.display !== 'none';
+  body.style.display    = open ? 'none' : 'block';
+  arrow.style.transform = open ? 'rotate(-90deg)' : 'rotate(0deg)';
+  localStorage.setItem(`sec-${id}`, open ? '0' : '1');
+}
+
+function toggleSub(id) {
+  const body  = document.getElementById(`sub-body-${id}`);
+  const arrow = document.getElementById(`sub-arrow-${id}`);
+  const open  = body.style.display !== 'none';
+  body.style.display    = open ? 'none' : 'block';
+  arrow.style.transform = open ? 'rotate(-90deg)' : 'rotate(0deg)';
+  localStorage.setItem(`sub-${id}`, open ? '0' : '1');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[id^="sec-body-"]').forEach(el => {
+    const id = el.id.replace('sec-body-','');
+    if (localStorage.getItem(`sec-${id}`) === '0') {
+      el.style.display = 'none';
+      document.getElementById(`sec-arrow-${id}`).style.transform = 'rotate(-90deg)';
+    }
+  });
+  document.querySelectorAll('[id^="sub-body-"]').forEach(el => {
+    const id = el.id.replace('sub-body-','');
+    if (localStorage.getItem(`sub-${id}`) === '0') {
+      el.style.display = 'none';
+      document.getElementById(`sub-arrow-${id}`).style.transform = 'rotate(-90deg)';
+    }
+  });
+});
+</script>
+{% endblock %}

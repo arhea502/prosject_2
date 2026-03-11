@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Rediger element{% else %}Nytt element{% endif %}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="/admin">Admin</a><span>/</span>
+  <span>{{ sub.title }}</span><span>/</span>
+  <span>{% if item %}Rediger{% else %}Nytt{% endif %} element</span>
+</div>
+<div class="page-header">
+  <h1>{% if item %}Rediger{% else %}Nytt{% endif %} <span>element</span></h1>
+  <p>Emne: {{ sub.title }}</p>
+</div>
+
+<div class="form-card" style="max-width:800px;">
+  <form method="POST" id="itemForm">
+
+    <!-- Type-valg -->
+    <div class="form-group">
+      <label>Elementtype</label>
+      <select name="item_type" id="itemType" onchange="switchType()">
+        <option value="markdown" {% if item and item.item_type=='markdown' %}selected{% endif %}>📘 Markdown-forklaring</option>
+        <option value="quiz"     {% if item and item.item_type=='quiz'     %}selected{% endif %}>🎯 Quiz (flervalgsspørsmål)</option>
+        <option value="open"     {% if item and item.item_type=='open'     %}selected{% endif %}>✏️ Åpen tekstoppgave</option>
+      </select>
+    </div>
+
+    <!-- Tittel -->
+    <div class="form-group">
+      <label>Tittel (valgfritt)</label>
+      <input type="text" name="title" value="{{ item.title if item else '' }}" placeholder="f.eks. Hva er en IP-adresse?">
+    </div>
+
+    <!-- ── MARKDOWN ── -->
+    <div id="mdFields">
+      <div class="form-group">
+        <label>Innhold (Markdown støttes – overskrifter, fet tekst, kode osv.)</label>
+        <div class="md-editor-wrap">
+          <div>
+            <div class="md-preview-label">Skriv her</div>
+            <textarea name="content" id="mdContent" oninput="updatePreview()"
+                      placeholder="## Overskrift&#10;&#10;Tekst med **fet** og `kode`&#10;&#10;```python&#10;print('hei')&#10;```">{{ item.content if item else '' }}</textarea>
+          </div>
+          <div>
+            <div class="md-preview-label">Forhåndsvisning</div>
+            <div class="md-preview md-content" id="mdPreview"></div>
+          </div>
+        </div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1rem;font-size:.78rem;color:var(--text-muted);margin-bottom:1.25rem;">
+        <strong style="color:var(--text);">Markdown-tips:</strong><br>
+        <code style="color:var(--accent);"># Overskrift 1</code> &nbsp;
+        <code style="color:var(--accent);">## Overskrift 2</code> &nbsp;
+        <code style="color:var(--accent);">**fet**</code> &nbsp;
+        <code style="color:var(--accent);">`kode`</code> &nbsp;
+        <code style="color:var(--accent);">```python ... ```</code> for kodeblokk &nbsp;
+        <code style="color:var(--accent);">- liste</code>
+      </div>
+    </div>
+
+    <!-- ── QUIZ ── -->
+    <div id="quizFields" style="display:none;">
+      <div class="form-group">
+        <label>Spørsmål</label>
+        <textarea name="content" id="quizContent" placeholder="Hva er...?">{{ item.content if item else '' }}</textarea>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1.25rem;margin-bottom:1.25rem;">
+        <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:1rem;">Svaralternativer</div>
+        {% for i, lbl in [(0,'A'),(1,'B'),(2,'C'),(3,'D')] %}
+        <div class="form-group" style="margin-bottom:.75rem;">
+          <label>Alternativ {{ lbl }}</label>
+          <input type="text" name="opt{{ i }}" value="{{ opts[i] if opts is defined else '' }}" placeholder="Alternativ {{ lbl }}">
+        </div>
+        {% endfor %}
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Riktig svar</label>
+          <select name="correct_option">
+            {% for i, lbl in [(0,'A'),(1,'B'),(2,'C'),(3,'D')] %}
+            <option value="{{ i }}" {% if item and item.correct_option == i %}selected{% endif %}>Alternativ {{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ÅPEN OPPGAVE ── -->
+    <div id="openFields" style="display:none;">
+      <div class="form-group">
+        <label>Oppgavetekst</label>
+        <textarea name="content" id="openContent" placeholder="Forklar hva... / Skriv en funksjon som...">{{ item.content if item else '' }}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Fasit (valgfritt – brukeren kan trykke for å se)</label>
+        <textarea name="answer_key" placeholder="En mulig løsning eller forklaring...">{{ item.answer_key if item else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="flex gap-2">
+      <button type="submit" class="btn btn-primary">{% if item %}Lagre endringer{% else %}Legg til element{% endif %}</button>
+      <a href="/admin" class="btn btn-secondary">Avbryt</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<script>
+function switchType() {
+  const t = document.getElementById('itemType').value;
+  document.getElementById('mdFields').style.display    = t === 'markdown' ? 'block' : 'none';
+  document.getElementById('quizFields').style.display  = t === 'quiz'     ? 'block' : 'none';
+  document.getElementById('openFields').style.display  = t === 'open'     ? 'block' : 'none';
+
+  // Flytt content-feltet til riktig skjema
+  syncContentField(t);
+}
+
+function syncContentField(t) {
+  // Alle tre textarea[name=content] må være riktig — vi sender bare den synlige
+  const active = t === 'markdown' ? 'mdContent' : t === 'quiz' ? 'quizContent' : 'openContent';
+  ['mdContent','quizContent','openContent'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.name = (id === active) ? 'content' : '_content_unused';
+  });
+}
+
+function updatePreview() {
+  const src = document.getElementById('mdContent').value;
+  document.getElementById('mdPreview').innerHTML = marked.parse(src);
+  hljs.highlightAll();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  switchType();
+  updatePreview();
+});
+</script>
+{% endblock %}

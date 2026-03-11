@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Hjem{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Velkommen, <span>{{ current_user.username }}</span></h1>
+  <p>Velg et tema du vil lære mer om</p>
+</div>
+{% if sections %}
+<div class="card-grid">
+  {% for s in sections %}
+  <a href="/section/{{ s.id }}" class="card-link">
+    <div class="card">
+      <span class="card-icon">{{ s.icon }}</span>
+      <div class="card-title">{{ s.title }}</div>
+      <div class="card-desc">{{ s.description or 'Klikk for å utforske' }}</div>
+      <div style="margin-top:1rem;font-size:.75rem;color:var(--accent);">{{ s.subsections|length }} emne{% if s.subsections|length != 1 %}r{% endif %} →</div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <div class="empty-icon">📭</div>
+  <div>Ingen seksjoner enda.</div>
+  {% if current_user.role == 'admin' %}<a href="/admin" class="btn btn-primary mt-2">Gå til admin</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

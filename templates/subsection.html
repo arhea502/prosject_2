@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}{{ sub.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="/">Hjem</a><span>/</span>
+  <a href="/section/{{ sub.section.id }}">{{ sub.section.title }}</a><span>/</span>
+  <span>{{ sub.title }}</span>
+</div>
+<div class="page-header">
+  <h1><span>{{ sub.title }}</span></h1>
+  {% if sub.description %}<p>{{ sub.description }}</p>{% endif %}
+</div>
+
+{% if sub.items %}
+  {% for item in sub.items %}
+    {% set done = progress.get(item.id) %}
+    {% set saved_answer = answers.get(item.id) %}
+
+    {# ── MARKDOWN ── #}
+    {% if item.item_type == 'markdown' %}
+    <div class="item-card markdown-card">
+      <div class="item-label lbl-markdown">📘 Forklaring</div>
+      {% if item.title %}<div class="item-title">{{ item.title }}</div>{% endif %}
+      <div class="md-content" id="md-{{ item.id }}">{{ item.content }}</div>
+    </div>
+
+    {# ── QUIZ ── #}
+    {% elif item.item_type == 'quiz' %}
+    <div class="item-card" id="item-{{ item.id }}">
+      <div class="item-label lbl-quiz">
+        🎯 Quiz
+        {% if done and done.completed %}
+          <span class="done-badge">{% if done.correct %}✅ Riktig{% else %}❌ Feil{% endif %}</span>
+        {% endif %}
+      </div>
+      {% if item.title %}<div class="item-title">{{ item.title }}</div>{% endif %}
+      <div style="font-size:.93rem;line-height:1.7;">{{ item.content }}</div>
+      {% set opts = item.options | from_json %}
+      <div class="quiz-options" id="opts-{{ item.id }}">
+        {% for opt in opts %}
+        <button class="quiz-option {% if done and done.completed %}{% if loop.index0 == item.correct_option %}correct{% endif %}{% endif %}"
+                onclick="checkQuiz({{ item.id }}, {{ loop.index0 }}, this)"
+                {% if done and done.completed %}disabled{% endif %}>
+          <span style="color:var(--accent);margin-right:.5rem;">{{ ['A','B','C','D'][loop.index0] }}.</span>{{ opt }}
+        </button>
+        {% endfor %}
+      </div>
+      <div class="result-msg" id="result-{{ item.id }}"
+           {% if done and done.completed %}style="display:block;color:{% if done.correct %}var(--success){% else %}var(--danger){% endif %};"{% endif %}>
+        {% if done and done.completed %}{% if done.correct %}✅ Riktig svar!{% else %}❌ Feil – riktig svar er markert i grønt.{% endif %}{% endif %}
+      </div>
+    </div>
+
+    {# ── ÅPEN OPPGAVE ── #}
+    {% elif item.item_type == 'open' %}
+    <div class="item-card" id="item-{{ item.id }}">
+      <div class="item-label lbl-open">
+        ✏️ Oppgave
+        {% if done and done.completed %}<span class="done-badge">✅ Levert</span>{% endif %}
+      </div>
+      {% if item.title %}<div class="item-title">{{ item.title }}</div>{% endif %}
+      <div style="font-size:.93rem;line-height:1.7;">{{ item.content }}</div>
+
+      {% if done and done.completed %}
+        {# Allerede levert — vis svaret og fasit #}
+        <div style="margin-top:.75rem;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.75rem;font-size:.85rem;">
+          <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:.4rem;">Ditt svar</div>
+          {{ saved_answer.answer_text if saved_answer else '—' }}
+        </div>
+        {% if item.answer_key %}
+        <div class="fasit-box" id="fasit-{{ item.id }}" style="display:block;margin-top:.75rem;">
+          <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.4rem;">Fasit</div>
+          {{ item.answer_key }}
+        </div>
+        {% endif %}
+      {% else %}
+        {# Ikke levert ennå #}
+        <textarea class="answer-area" placeholder="Skriv svaret ditt her..." id="ans-{{ item.id }}"></textarea>
+        <div style="display:flex;gap:.5rem;margin-top:.75rem;">
+          <button class="btn btn-primary btn-sm" onclick="submitOpen({{ item.id }}, {{ 'true' if item.answer_key else 'false' }})">
+            Lever svar
+          </button>
+        </div>
+        {# Fasit vises KUN etter levering #}
+        {% if item.answer_key %}
+        <div class="fasit-box" id="fasit-{{ item.id }}">{{ item.answer_key }}</div>
+        {% endif %}
+        <div class="result-msg" id="result-{{ item.id }}"></div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  {% endfor %}
+{% else %}
+<div class="empty"><div class="empty-icon">📭</div><div>Ingen innhold enda.</div></div>
+{% endif %}
+{% endblock %}
+
+{% block extra_head %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.md-content').forEach(el => {
+    el.innerHTML = marked.parse(el.textContent);
+  });
+  hljs.highlightAll();
+});
+
+function checkQuiz(itemId, chosen, btn) {
+  fetch(`/item/${itemId}/check`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({answer: chosen})
+  })
+  .then(r => r.json())
+  .then(data => {
+    const opts = document.querySelectorAll(`#opts-${itemId} .quiz-option`);
+    opts.forEach((o, i) => {
+      o.disabled = true;
+      if (i === data.correct_option) o.classList.add('correct');
+      else if (i === chosen && !data.correct) o.classList.add('wrong');
+    });
+    const result = document.getElementById(`result-${itemId}`);
+    result.style.display = 'block';
+    result.style.color = data.correct ? 'var(--success)' : 'var(--danger)';
+    result.textContent = data.correct ? '✅ Riktig svar!' : '❌ Feil – riktig svar er markert i grønt.';
+  });
+}
+
+function submitOpen(itemId, hasFasit) {
+  const answerText = document.getElementById(`ans-${itemId}`).value.trim();
+  if (!answerText) {
+    alert('Du må skrive et svar før du leverer.');
+    return;
+  }
+  fetch(`/item/${itemId}/check`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({answer_text: answerText})
+  })
+  .then(() => {
+    // Vis svar levert melding
+    const result = document.getElementById(`result-${itemId}`);
+    result.style.display = 'block';
+    result.style.color = 'var(--success)';
+    result.textContent = '✅ Svar levert!';
+
+    // Skjul textarea og knapp
+    document.getElementById(`ans-${itemId}`).style.display = 'none';
+    document.querySelector(`#item-${itemId} .btn`).style.display = 'none';
+
+    // Vis fasit automatisk etter levering
+    if (hasFasit) {
+      const fasit = document.getElementById(`fasit-${itemId}`);
+      if (fasit) {
+        setTimeout(() => { fasit.style.display = 'block'; }, 500);
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Min profil{% endblock %}
+{% block content %}
+<div class="page-header"><h1>Min <span>profil</span></h1><p>Oversikt over din fremgang</p></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-bottom:2rem;">
+  <div class="card" style="text-align:center;">
+    <div style="font-size:2rem;margin-bottom:.25rem;">✅</div>
+    <div style="font-family:var(--font-head);font-size:1.8rem;font-weight:800;color:var(--accent);">{{ done_ids|length }}</div>
+    <div style="font-size:.75rem;color:var(--text-muted);">av {{ total_tasks }} oppgaver fullført</div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:2rem;margin-bottom:.25rem;">🎯</div>
+    <div style="font-family:var(--font-head);font-size:1.8rem;font-weight:800;color:var(--success);">{{ correct_ids|length }}</div>
+    <div style="font-size:.75rem;color:var(--text-muted);">riktige quiz-svar</div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:2rem;margin-bottom:.25rem;">📖</div>
+    <div style="font-family:var(--font-head);font-size:1.8rem;font-weight:800;color:var(--accent2);">{{ visited_ids|length }}</div>
+    <div style="font-size:.75rem;color:var(--text-muted);">av {{ total_subs }} emner lest</div>
+  </div>
+  {% if total_tasks > 0 %}
+  <div class="card" style="text-align:center;">
+    <div style="font-size:2rem;margin-bottom:.25rem;">📊</div>
+    <div style="font-family:var(--font-head);font-size:1.8rem;font-weight:800;color:var(--warning);">{{ ((done_ids|length / total_tasks)*100)|int }}%</div>
+    <div style="font-size:.75rem;color:var(--text-muted);">fullført totalt</div>
+  </div>
+  {% endif %}
+</div>
+<div class="section-title">Fremgang per seksjon</div>
+{% for section in sections %}
+<div class="card" style="margin-bottom:1rem;">
+  <div style="font-family:var(--font-head);font-weight:700;margin-bottom:1rem;">{{ section.icon }} {{ section.title }}</div>
+  {% for sub in section.subsections %}
+  {% set tasks = sub.items | selectattr('item_type', 'in', ['quiz','open']) | list %}
+  {% set done = tasks | selectattr('id', 'in', done_ids) | list %}
+  <div style="display:flex;align-items:center;gap:1rem;padding:.6rem 0;border-bottom:1px solid var(--border);">
+    <div style="width:20px;text-align:center;font-size:.85rem;">{% if sub.id in visited_ids %}✅{% else %}⬜{% endif %}</div>
+    <div style="flex:1;"><a href="/subsection/{{ sub.id }}" style="color:var(--text);text-decoration:none;font-size:.88rem;">{{ sub.title }}</a></div>
+    {% if tasks|length > 0 %}
+    <div style="font-size:.75rem;color:var(--text-muted);white-space:nowrap;">{{ done|length }}/{{ tasks|length }}</div>
+    <div style="width:80px;height:6px;background:var(--border);border-radius:99px;overflow:hidden;">
+      <div style="height:100%;width:{{ ((done|length/tasks|length)*100)|int }}%;background:var(--accent);border-radius:99px;"></div>
+    </div>
+    {% else %}
+    <div style="font-size:.75rem;color:var(--border);">ingen oppgaver</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% if not section.subsections %}<div style="color:var(--text-muted);font-size:.8rem;">Ingen emner.</div>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{% if sub %}Rediger emne{% else %}Nytt emne{% endif %}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="/admin">Admin</a><span>/</span><span>{{ section.title }}</span><span>/</span><span>{% if sub %}Rediger{% else %}Nytt{% endif %} emne</span></div>
+<div class="page-header"><h1><span>{% if sub %}Rediger{% else %}Nytt{% endif %}</span> emne</h1><p>Under: {{ section.title }}</p></div>
+<div class="form-card">
+  <form method="POST">
+    <div class="form-group"><label>Tittel</label><input type="text" name="title" value="{{ sub.title if sub else '' }}" required></div>
+    <div class="form-group"><label>Beskrivelse</label><textarea name="description">{{ sub.description if sub else '' }}</textarea></div>
+    <div class="flex gap-2">
+      <button type="submit" class="btn btn-primary">{% if sub %}Lagre{% else %}Opprett{% endif %}</button>
+      <a href="/admin" class="btn btn-secondary">Avbryt</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
