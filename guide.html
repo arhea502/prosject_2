@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bygg Din Læringsplattform — Instruksjonsbok</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1825;
+    --surface2: #221f32;
+    --border: #2e2a42;
+    --accent: #ff6b35;
+    --accent2: #7c3aed;
+    --accent3: #06d6a0;
+    --accent4: #ffd166;
+    --text: #e8e6f0;
+    --muted: #7b7897;
+    --step-w: 720px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: .5;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 80px 24px 60px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #1a1040 0%, var(--bg) 100%);
+    overflow: hidden;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 300px;
+    background: radial-gradient(ellipse, rgba(124,58,237,.25) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .book-label {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    padding: 4px 14px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+  }
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 96px);
+    letter-spacing: 2px;
+    line-height: 1;
+    color: #fff;
+    margin-bottom: 16px;
+  }
+  header h1 span { color: var(--accent); }
+  header p {
+    max-width: 540px;
+    margin: 0 auto;
+    color: var(--muted);
+    font-size: 17px;
+  }
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  #progress-bar-wrap span {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  #progress-track {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 3px;
+    width: 0%;
+    transition: width .4s ease;
+  }
+  #step-counter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 60px 24px 100px;
+  }
+
+  /* ── PHASE HEADER ── */
+  .phase {
+    margin-bottom: 16px;
+    margin-top: 70px;
+  }
+  .phase:first-child { margin-top: 0; }
+  .phase-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .phase-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    background: rgba(255,107,53,.1);
+    border: 1px solid rgba(255,107,53,.3);
+    padding: 2px 10px;
+    border-radius: 2px;
+  }
+  .phase-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .phase h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 5vw, 42px);
+    letter-spacing: 1px;
+    color: #fff;
+  }
+  .phase-desc {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 580px;
+    margin-top: 6px;
+  }
+
+  /* ── STEP CARD ── */
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .step:hover { border-color: #3d3858; }
+  .step.done { border-color: rgba(6,214,160,.3); }
+  .step.done .step-header { background: rgba(6,214,160,.04); }
+
+  .step-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .step-num-badge {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--muted);
+    transition: background .2s, color .2s;
+  }
+  .step.done .step-num-badge {
+    background: rgba(6,214,160,.15);
+    border-color: rgba(6,214,160,.4);
+    color: var(--accent3);
+  }
+  .step-title-group { flex: 1; }
+  .step-title-group h3 {
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.3;
+  }
+  .step-title-group .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .step-chevron {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin-top: 6px;
+    color: var(--muted);
+    transition: transform .25s ease;
+  }
+  .step.open .step-chevron { transform: rotate(180deg); }
+
+  .step-body {
+    display: none;
+    padding: 0 24px 24px;
+    border-top: 1px solid var(--border);
+  }
+  .step.open .step-body { display: block; }
+
+  /* ── BODY CONTENT ── */
+  .step-body p { color: #c9c6dc; margin-bottom: 12px; }
+  .step-body p:last-child { margin-bottom: 0; }
+  .step-body strong { color: #fff; font-weight: 600; }
+
+  .step-body ul, .step-body ol {
+    color: #c9c6dc;
+    padding-left: 20px;
+    margin-bottom: 14px;
+  }
+  .step-body li { margin-bottom: 6px; }
+  .step-body li::marker { color: var(--accent); }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background: #0a0a14;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin: 14px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    color: #b8b4d0;
+    overflow-x: auto;
+    white-space: pre;
+    line-height: 1.6;
+  }
+  .code-block .cmd { color: var(--accent3); }
+  .code-block .comment { color: #5a5678; font-style: italic; }
+  .code-block .str { color: var(--accent4); }
+  .code-block .kw { color: #c084fc; }
+
+  /* ── CONCEPT BOX ── */
+  .concept-box {
+    background: rgba(124,58,237,.08);
+    border: 1px solid rgba(124,58,237,.25);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin: 14px 0;
+  }
+  .concept-box .concept-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #c084fc;
+    margin-bottom: 6px;
+  }
+  .concept-box p { color: #c9c6dc; margin: 0; }
+
+  /* ── TIP BOX ── */
+  .tip-box {
+    background: rgba(255,209,102,.06);
+    border: 1px solid rgba(255,209,102,.2);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .tip-box .tip-icon { font-size: 20px; flex-shrink: 0; line-height: 1.5; }
+  .tip-box p { color: #c9c6dc; margin: 0; font-size: 14.5px; }
+
+  /* ── FILE TREE ── */
+  .file-tree {
+    background: #0a0a14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin: 14px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #b8b4d0;
+    line-height: 2;
+  }
+  .file-tree .dir { color: var(--accent4); }
+  .file-tree .file { color: var(--accent3); }
+  .file-tree .note { color: var(--muted); font-style: italic; }
+
+  /* ── LEGO BRICK DIVIDER ── */
+  .brick-divider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 24px;
+  }
+  .brick {
+    width: 24px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+    position: relative;
+    opacity: .7;
+  }
+  .brick::before {
+    content: '';
+    position: absolute;
+    top: -5px; left: 50%; transform: translateX(-50%);
+    width: 10px; height: 5px;
+    background: inherit;
+    border-radius: 2px 2px 0 0;
+  }
+  .brick:nth-child(2) { background: var(--accent2); opacity: .7; }
+  .brick:nth-child(3) { background: var(--accent3); opacity: .7; }
+  .brick:nth-child(4) { background: var(--accent4); opacity: .7; }
+
+  /* ── COMPLETE BUTTON ── */
+  .complete-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .complete-btn:hover {
+    border-color: rgba(6,214,160,.4);
+    color: var(--accent3);
+    background: rgba(6,214,160,.06);
+  }
+  .step.done .complete-btn {
+    border-color: rgba(6,214,160,.4);
+    color: var(--accent3);
+    background: rgba(6,214,160,.08);
+  }
+
+  /* ── TABLE ── */
+  .guide-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+  .guide-table th {
+    background: var(--surface2);
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 1px;
+    font-size: 13px;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .guide-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: #c9c6dc;
+  }
+  .guide-table tr:last-child td { border-bottom: none; }
+  .guide-table code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: #0a0a14;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent3);
+  }
+
+  /* ── INLINE CODE ── */
+  .step-body code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    background: rgba(255,255,255,.07);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent4);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 40px 24px;
+    color: var(--muted);
+    font-size: 14px;
+    border-top: 1px solid var(--border);
+  }
+  footer strong { color: var(--accent); }
+
+  /* ── SCROLL REVEAL ── */
+  .step { opacity: 0; transform: translateY(20px); transition: opacity .4s ease, transform .4s ease; }
+  .step.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="book-label">INSTRUKSJONSBOK · NIVÅ: NYBEGYNNER</div>
+  <h1>Bygg Din<br><span>Lærings&shy;plattform</span></h1>
+  <p>En steg-for-steg guide — som en Lego-instruksjonsbok — for å bygge en fullstendig nettbasert læringsplattform med Python og Flask.</p>
+</header>
+
+<div id="progress-bar-wrap">
+  <span>FREMGANG</span>
+  <div id="progress-track"><div id="progress-fill"></div></div>
+  <span id="step-counter">0 / 0</span>
+</div>
+
+<main>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 0 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-label">
+      <span class="phase-num">FASE 0</span>
+      <div class="phase-line"></div>
+    </div>
+    <h2>Forstå verktøykassen</h2>
+    <p class="phase-desc">Før du bygger noe, må du vite hva brikkene heter og hva de gjør.</p>
+  </div>
+  <div class="brick-divider"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+
+  <div class="step" data-step="1">
+    <div class="step-header">
+      <div class="step-num-badge">1</div>
+      <div class="step-title-group">
+        <h3>Hva er Python?</h3>
+        <div class="subtitle">Programmeringsspråket du bruker til å skrive logikken</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Python er et programmeringsspråk — altså et språk du bruker til å gi instruksjoner til datamaskinen. Det leses nesten som vanlig engelsk, noe som gjør det perfekt for nybegynnere.</p>
+      <div class="concept-box">
+        <div class="concept-title">🧠 Tenk på det slik</div>
+        <p>Hvis datamaskinen er en LEGO-robot, er Python instruksjonsboken du skriver for å fortelle den hva den skal gjøre. En instruksjon kan si "lag en bruker" eller "sjekk om passordet er riktig".</p>
+      </div>
+      <p>Du trenger <strong>ikke</strong> å lære alt Python på en gang. Du lærer underveis. Det viktigste å vite nå: Python kjører på serveren (altså på datamaskinen som leverer nettsidene).</p>
+      <div class="tip-box">
+        <span class="tip-icon">💡</span>
+        <p>Søk på <strong>python.org</strong> og klikk "Downloads". Installer den nyeste versjonen. Under installasjonen: huk av "Add Python to PATH" — dette er viktig!</p>
+      </div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="2">
+    <div class="step-header">
+      <div class="step-num-badge">2</div>
+      <div class="step-title-group">
+        <h3>Hva er Flask?</h3>
+        <div class="subtitle">Biblioteket som gjør Python til en webserver</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Flask er et Python-bibliotek (en slags "pakke med ekstra verktøy") som gjør det enkelt å lage nettsider. Det lar deg si: "Når noen besøker <code>/login</code>, vis dem innloggingssiden."</p>
+      <div class="concept-box">
+        <div class="concept-title">🧠 Tenk på det slik</div>
+        <p>Flask er servitøren på en restaurant. Noen (nettleseren) bestiller noe. Flask tar imot bestillingen, henter det fra kjøkkenet (Python-logikken din), og serverer det tilbake.</p>
+      </div>
+      <p>Flask er <strong>ikke</strong> installert automatisk. Du installerer det via <code>pip</code>, som er Pythons pakkeinstallerer. Vi gjør dette i neste fase.</p>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="3">
+    <div class="step-header">
+      <div class="step-num-badge">3</div>
+      <div class="step-title-group">
+        <h3>Hva er SQLite og en database?</h3>
+        <div class="subtitle">Der all informasjon lagres permanent</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>En database er som et veldig organisert Excel-ark som datamaskinen kan lese og skrive til veldig raskt. SQLite er en liten, enkel database som lagres som én enkelt fil på datamaskinen din.</p>
+      <div class="concept-box">
+        <div class="concept-title">🧠 Tenk på det slik</div>
+        <p>Databasen er arkivet på skolen. Den holder orden på alle elever (brukere), alle fag (seksjoner), alle leksjoner (temaer), og hvem som har gjort hva. Uten den ville alt forsvinne hver gang du starter appen på nytt.</p>
+      </div>
+      <p>Du bruker et bibliotek kalt <strong>Flask-SQLAlchemy</strong> som lar deg jobbe med databasen ved hjelp av Python-kode — ingen behov for å lære SQL-språket fra bunnen av (selv om det er nyttig å forstå det litt).</p>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="4">
+    <div class="step-header">
+      <div class="step-num-badge">4</div>
+      <div class="step-title-group">
+        <h3>Hva er HTML og Jinja2?</h3>
+        <div class="subtitle">Det brukeren faktisk ser i nettleseren</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>HTML er koden som beskriver hva som skal vises på en nettside. Jinja2 er et "malsystem" som lar deg blande HTML med Python-data, slik at sidene dine kan vise ekte informasjon fra databasen.</p>
+      <div class="concept-box">
+        <div class="concept-title">🧠 Tenk på det slik</div>
+        <p>HTML er en mal for et brev: "Kjære [NAVN], du har [ANTALL] poeng." Jinja2 fyller inn det faktiske navnet og poengtallet automatisk for hver bruker.</p>
+      </div>
+      <p>I Flask lagrer du HTML-filer i en mappe som heter <code>templates/</code>. Flask sender dem automatisk til nettleseren når noen besøker en side.</p>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 1 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-label">
+      <span class="phase-num">FASE 1</span>
+      <div class="phase-line"></div>
+    </div>
+    <h2>Sett opp prosjektet</h2>
+    <p class="phase-desc">Lag mappestrukturen og installer alle pakker. Dette er grunnmuren.</p>
+  </div>
+  <div class="brick-divider"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+
+  <div class="step" data-step="5">
+    <div class="step-header">
+      <div class="step-num-badge">5</div>
+      <div class="step-title-group">
+        <h3>Installer en kodeeditor</h3>
+        <div class="subtitle">Verktøyet du skriver kode i</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Last ned <strong>Visual Studio Code</strong> (gratis, fra code.visualstudio.com). Dette er editoren de fleste Python-utviklere bruker.</p>
+      <p>Etter installasjon, åpne VS Code og installer disse utvidelsene (klikk på firkanten med 4 ruter i venstre panel):</p>
+      <ul>
+        <li><strong>Python</strong> (av Microsoft) — gir deg syntaksfarging og feilmeldinger</li>
+        <li><strong>Jinja</strong> — hjelper med HTML-maler</li>
+      </ul>
+      <div class="tip-box">
+        <span class="tip-icon">💡</span>
+        <p>VS Code har en innebygd terminal. Åpne den med <strong>Ctrl+Ø</strong> (eller View → Terminal). Du bruker terminalen til å kjøre kommandoer som å installere pakker og starte serveren.</p>
+      </div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="6">
+    <div class="step-header">
+      <div class="step-num-badge">6</div>
+      <div class="step-title-group">
+        <h3>Lag mappestrukturen</h3>
+        <div class="subtitle">Huset ditt trenger ryddig romstruktur</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Lag en ny mappe på datamaskinen (f.eks. kalt <code>laeringsplattform</code>). Åpne den i VS Code (File → Open Folder). Lag disse undermappene og filene:</p>
+      <div class="file-tree">
+<span class="dir">laeringsplattform/</span>
+├── <span class="dir">templates/</span>          <span class="note"># HTML-malene dine</span>
+│   ├── <span class="file">base.html</span>       <span class="note"># Felles layout (navbar osv.)</span>
+│   ├── <span class="file">login.html</span>
+│   ├── <span class="file">register.html</span>
+│   ├── <span class="file">index.html</span>       <span class="note"># Forsiden</span>
+│   ├── <span class="file">section.html</span>
+│   ├── <span class="file">topic.html</span>
+│   ├── <span class="file">profile.html</span>
+│   └── <span class="dir">admin/</span>
+│       ├── <span class="file">panel.html</span>
+│       └── <span class="file">setup.html</span>
+├── <span class="dir">static/</span>              <span class="note"># CSS, bilder, JS-filer</span>
+│   └── <span class="file">style.css</span>
+└── <span class="file">app.py</span>               <span class="note"># Hjertet i applikasjonen</span>
+      </div>
+      <div class="concept-box">
+        <div class="concept-title">🧠 Hvorfor denne strukturen?</div>
+        <p>Flask forventer at HTML-filer ligger i <code>templates/</code> og CSS/bilder i <code>static/</code>. Dette er en konvensjon — Flask leter automatisk der.</p>
+      </div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="7">
+    <div class="step-header">
+      <div class="step-num-badge">7</div>
+      <div class="step-title-group">
+        <h3>Lag et virtuelt miljø og installer pakker</h3>
+        <div class="subtitle">En isolert sandkasse for prosjektets avhengigheter</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Et <strong>virtuelt miljø</strong> (venv) er som en egen boble for prosjektet ditt, slik at pakker ikke blandes med andre Python-prosjekter. Åpne terminalen i VS Code og skriv:</p>
+      <div class="code-block"><span class="comment"># Lag det virtuelle miljøet</span>
+<span class="cmd">python -m venv venv</span>
+
+<span class="comment"># Aktiver det (Windows)</span>
+<span class="cmd">venv\Scripts\activate</span>
+
+<span class="comment"># Aktiver det (Mac/Linux)</span>
+<span class="cmd">source venv/bin/activate</span>
+
+<span class="comment"># Du ser nå (venv) i terminalen — bra!</span>
+<span class="comment"># Installer alle nødvendige pakker</span>
+<span class="cmd">pip install flask flask-sqlalchemy flask-login werkzeug markdown</span></div>
+      <p>Her er hva hver pakke gjør:</p>
+      <table class="guide-table">
+        <tr><th>Pakke</th><th>Hva den gjør</th></tr>
+        <tr><td><code>flask</code></td><td>Selve webserveren</td></tr>
+        <tr><td><code>flask-sqlalchemy</code></td><td>Kobling mellom Python og databasen</td></tr>
+        <tr><td><code>flask-login</code></td><td>Håndterer innlogging og sesjoner</td></tr>
+        <tr><td><code>werkzeug</code></td><td>Inkludert i Flask — brukes til passord-kryptering</td></tr>
+        <tr><td><code>markdown</code></td><td>Konverterer Markdown-tekst til HTML</td></tr>
+      </table>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 2 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-label">
+      <span class="phase-num">FASE 2</span>
+      <div class="phase-line"></div>
+    </div>
+    <h2>Bygg databasen</h2>
+    <p class="phase-desc">Definer alle tabellene — brukere, seksjoner, temaer og mer.</p>
+  </div>
+  <div class="brick-divider"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+
+  <div class="step" data-step="8">
+    <div class="step-header">
+      <div class="step-num-badge">8</div>
+      <div class="step-title-group">
+        <h3>Forstå databasemodellen</h3>
+        <div class="subtitle">Hva slags tabeller trenger vi?</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>En database består av <strong>tabeller</strong> (som Excel-ark). Hver tabell har <strong>kolonner</strong> (som overskrifter) og <strong>rader</strong> (som datapunkter). Din app trenger disse tabellene:</p>
+      <table class="guide-table">
+        <tr><th>Tabell</th><th>Hva lagres der</th></tr>
+        <tr><td><code>User</code></td><td>Brukernavn, passordhash, er-admin-felt</td></tr>
+        <tr><td><code>Section</code></td><td>Tittel, beskrivelse, emoji</td></tr>
+        <tr><td><code>Topic</code></td><td>Tittel, hvilken seksjon den tilhører</td></tr>
+        <tr><td><code>LearningElement</code></td><td>Type (quiz/open/markdown), innhold, riktig svar</td></tr>
+        <tr><td><code>Progress</code></td><td>Hvem svarte hva, om det var riktig</td></tr>
+        <tr><td><code>OpenAnswer</code></td><td>Fritekst-svar fra brukere</td></tr>
+        <tr><td><code>TopicVisit</code></td><td>Hvem besøkte hvilke temaer og når</td></tr>
+      </table>
+      <div class="concept-box">
+        <div class="concept-title">🧠 Relasjoner mellom tabeller</div>
+        <p>Tabeller er koblet til hverandre. Et <code>Topic</code> har en <strong>fremmednøkkel</strong> som peker på hvilken <code>Section</code> den tilhører. Et <code>Progress</code>-rad peker på både en <code>User</code> og et <code>LearningElement</code>. Disse koblingene kalles relasjoner.</p>
+      </div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="9">
+    <div class="step-header">
+      <div class="step-num-badge">9</div>
+      <div class="step-title-group">
+        <h3>Skriv modellene i app.py</h3>
+        <div class="subtitle">Python-klasser som beskriver tabellene</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Med Flask-SQLAlchemy lager du databasetabeller ved å skrive Python-klasser. Slik ser starten av <code>app.py</code> ut — les og forstå strukturen:</p>
+      <div class="code-block"><span class="kw">from</span> flask <span class="kw">import</span> Flask
+<span class="kw">from</span> flask_sqlalchemy <span class="kw">import</span> SQLAlchemy
+<span class="kw">from</span> flask_login <span class="kw">import</span> UserMixin
+
+app = Flask(__name__)
+app.config[<span class="str">'SECRET_KEY'</span>] = <span class="str">'en-hemmelig-nøkkel-her'</span>
+app.config[<span class="str">'SQLALCHEMY_DATABASE_URI'</span>] = <span class="str">'sqlite:///database.db'</span>
+db = SQLAlchemy(app)
+
+<span class="comment"># Bruker-tabellen</span>
+<span class="kw">class</span> User(UserMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(200), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False)
+
+<span class="comment"># Seksjon-tabellen</span>
+<span class="kw">class</span> Section(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text)
+    emoji = db.Column(db.String(10))
+    topics = db.relationship(<span class="str">'Topic'</span>, backref=<span class="str">'section'</span>, lazy=True)</div>
+      <p>Fortsett med samme mønster for <code>Topic</code>, <code>LearningElement</code>, <code>Progress</code>, <code>OpenAnswer</code> og <code>TopicVisit</code>.</p>
+      <div class="tip-box">
+        <span class="tip-icon">💡</span>
+        <p><strong>db.relationship</strong> er magien som kobler tabeller. <code>Section</code> har mange <code>Topic</code>s. <code>backref='section'</code> betyr at du kan skrive <code>topic.section</code> for å få tak i seksjonen et tema tilhører.</p>
+      </div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="10">
+    <div class="step-header">
+      <div class="step-num-badge">10</div>
+      <div class="step-title-group">
+        <h3>Initialiser databasen og admin-bruker</h3>
+        <div class="subtitle">Lag tabellene og standard-admin-kontoen</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Legg dette nederst i <code>app.py</code>, etter alle modellene. Det oppretter tabellene automatisk første gang appen starter, og lager en admin-konto:</p>
+      <div class="code-block"><span class="kw">from</span> werkzeug.security <span class="kw">import</span> generate_password_hash
+
+<span class="kw">with</span> app.app_context():
+    db.create_all()   <span class="comment"># Lag alle tabeller</span>
+    
+    <span class="comment"># Lag admin hvis den ikke finnes</span>
+    <span class="kw">if not</span> User.query.filter_by(username=<span class="str">'admin'</span>).first():
+        admin = User(
+            username=<span class="str">'admin'</span>,
+            password_hash=generate_password_hash(<span class="str">'admin123'</span>),
+            is_admin=True
+        )
+        db.session.add(admin)
+        db.session.commit()</div>
+      <p>Kjør nå <code>python app.py</code> i terminalen. Hvis alt er riktig, dukker det opp en <code>instance/database.db</code>-fil!</p>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 3 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-label">
+      <span class="phase-num">FASE 3</span>
+      <div class="phase-line"></div>
+    </div>
+    <h2>Autentisering</h2>
+    <p class="phase-desc">Innlogging, registrering og sesjoner. Ingen uvedkommende inn!</p>
+  </div>
+  <div class="brick-divider"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+
+  <div class="step" data-step="11">
+    <div class="step-header">
+      <div class="step-num-badge">11</div>
+      <div class="step-title-group">
+        <h3>Forstå Flask-Login og sesjoner</h3>
+        <div class="subtitle">Hvordan appen "husker" deg mellom sidebesøk</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>HTTP (nettprotokollen) er "statsløs" — det vil si at serveren glemmer hvem du er mellom hver forespørsel. <strong>Sesjoner</strong> løser dette ved å lagre en liten kryptert informasjonskapsle (cookie) i nettleseren din.</p>
+      <div class="concept-box">
+        <div class="concept-title">🧠 Tenk på det slik</div>
+        <p>En sesjonskapsle er som et besøkskort du får ved inngangen til et arrangement. Hver gang du vil inn et rom, viser du kortet ditt. Når du logger ut, klippes kortet og er ugyldig.</p>
+      </div>
+      <p><strong>Flask-Login</strong> håndterer alt dette for deg. Du setter det opp slik i <code>app.py</code>:</p>
+      <div class="code-block"><span class="kw">from</span> flask_login <span class="kw">import</span> LoginManager, login_user, logout_user, login_required, current_user
+
+login_manager = LoginManager(app)
+login_manager.login_view = <span class="str">'login'</span>  <span class="comment"># Send uinnloggede hit</span>
+
+<span class="kw">@</span>login_manager.user_loader
+<span class="kw">def</span> load_user(user_id):
+    <span class="kw">return</span> User.query.get(int(user_id))</div>
+      <p>Dekoratoren <code>@login_required</code> på en rute betyr at bare innloggede brukere kommer inn. Prøver noen å gå direkte til <code>/profil</code>, sendes de til innloggingssiden.</p>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="12">
+    <div class="step-header">
+      <div class="step-num-badge">12</div>
+      <div class="step-title-group">
+        <h3>Skriv innlogging og registrering</h3>
+        <div class="subtitle">Routes og HTML-skjemaer</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>En <strong>route</strong> i Flask er en funksjon som svarer på en bestemt URL. Slik ser en enkel login-route ut:</p>
+      <div class="code-block"><span class="kw">from</span> flask <span class="kw">import</span> render_template, redirect, url_for, request, flash
+<span class="kw">from</span> werkzeug.security <span class="kw">import</span> check_password_hash
+
+<span class="kw">@</span>app.route(<span class="str">'/login'</span>, methods=[<span class="str">'GET'</span>, <span class="str">'POST'</span>])
+<span class="kw">def</span> login():
+    <span class="kw">if</span> request.method == <span class="str">'POST'</span>:
+        username = request.form[<span class="str">'username'</span>]
+        password = request.form[<span class="str">'password'</span>]
+        user = User.query.filter_by(username=username).first()
+        
+        <span class="kw">if</span> user <span class="kw">and</span> check_password_hash(user.password_hash, password):
+            login_user(user)
+            <span class="kw">return</span> redirect(url_for(<span class="str">'index'</span>))
+        <span class="kw">else</span>:
+            flash(<span class="str">'Feil brukernavn eller passord'</span>)
+    
+    <span class="kw">return</span> render_template(<span class="str">'login.html'</span>)</div>
+      <p>Merk: <code>GET</code> betyr "vis meg skjemaet", <code>POST</code> betyr "behandle skjema-data jeg sendte inn". Passordet sammenlignes aldri direkte — vi bruker <code>check_password_hash</code> mot den lagrede hashen.</p>
+      <div class="tip-box">
+        <span class="tip-icon">💡</span>
+        <p>I <code>login.html</code> bruker du et HTML-skjema med <code>method="post"</code> og <code>action="/login"</code>. Input-feltene må ha <code>name="username"</code> og <code>name="password"</code> — dette er navnene Flask bruker til å hente verdiene.</p>
+      </div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 4 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-label">
+      <span class="phase-num">FASE 4</span>
+      <div class="phase-line"></div>
+    </div>
+    <h2>HTML-maler og navigasjon</h2>
+    <p class="phase-desc">Bygg grensesnittet brukerne faktisk ser og klikker på.</p>
+  </div>
+  <div class="brick-divider"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+
+  <div class="step" data-step="13">
+    <div class="step-header">
+      <div class="step-num-badge">13</div>
+      <div class="step-title-group">
+        <h3>Lag base.html — grunnmalen</h3>
+        <div class="subtitle">Alle sider arver fra denne</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Jinja2 har et kraftig system der én mal kan <strong>arves</strong> av andre. Du lager en <code>base.html</code> med navigasjonslinjen og fellesstrukturen, og alle andre sider fyller inn innhold i et "blokk-hull":</p>
+      <div class="code-block"><span class="comment">&lt;!-- base.html --&gt;</span>
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;title&gt;{% block title %}Læringsplattform{% endblock %}&lt;/title&gt;
+  &lt;link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;nav&gt;
+    &lt;a href="/"&gt;Hjem&lt;/a&gt;
+    {% if current_user.is_authenticated %}
+      &lt;a href="/profil"&gt;Min profil&lt;/a&gt;
+      {% if current_user.is_admin %}
+        &lt;a href="/admin"&gt;Admin&lt;/a&gt;
+      {% endif %}
+      &lt;a href="/logg-ut"&gt;Logg ut&lt;/a&gt;
+    {% endif %}
+  &lt;/nav&gt;
+  
+  &lt;main&gt;
+    {% block content %}{% endblock %}
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</div>
+      <div class="code-block"><span class="comment">&lt;!-- index.html — arver fra base --&gt;</span>
+{% extends "base.html" %}
+{% block title %}Forsiden{% endblock %}
+{% block content %}
+  &lt;h1&gt;Velkommen, {{ current_user.username }}!&lt;/h1&gt;
+  {% for section in sections %}
+    &lt;a href="/section/{{ section.id }}"&gt;{{ section.emoji }} {{ section.title }}&lt;/a&gt;
+  {% endfor %}
+{% endblock %}</div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="14">
+    <div class="step-header">
+      <div class="step-num-badge">14</div>
+      <div class="step-title-group">
+        <h3>Bygg læringsinnholds-sidene</h3>
+        <div class="subtitle">Seksjon → Tema → Innholdselementer</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>For hvert nivå i hierarkiet trenger du en route og en HTML-mal. Slik ser seksjon-routen ut:</p>
+      <div class="code-block"><span class="kw">@</span>app.route(<span class="str">'/section/&lt;int:section_id&gt;'</span>)
+<span class="kw">@</span>login_required
+<span class="kw">def</span> section(section_id):
+    seksjon = Section.query.get_or_404(section_id)
+    <span class="kw">return</span> render_template(<span class="str">'section.html'</span>, section=seksjon)</div>
+      <p>Legg merke til <code>&lt;int:section_id&gt;</code> i URL-en — dette er en dynamisk del. Besøker du <code>/section/3</code>, sendes <code>3</code> som <code>section_id</code> inn i funksjonen.</p>
+      <p>For <strong>topic.html</strong> er det her det skjer. Du looper gjennom alle lærings&shy;elementer og viser dem basert på type:</p>
+      <div class="code-block">{% <span class="kw">for</span> element <span class="kw">in</span> topic.elements %}
+  {% <span class="kw">if</span> element.type == <span class="str">'markdown'</span> %}
+    &lt;div&gt;{{ element.content | safe }}&lt;/div&gt;
+    
+  {% <span class="kw">elif</span> element.type == <span class="str">'quiz'</span> %}
+    &lt;div class="quiz"&gt;
+      &lt;p&gt;{{ element.question }}&lt;/p&gt;
+      &lt;!-- 4 knapper for A, B, C, D --&gt;
+    &lt;/div&gt;
+    
+  {% <span class="kw">elif</span> element.type == <span class="str">'open'</span> %}
+    &lt;!-- Tekstfelt og send-knapp --&gt;
+  {% <span class="kw">endif</span> %}
+{% <span class="kw">endfor</span> %}</div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 5 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-label">
+      <span class="phase-num">FASE 5</span>
+      <div class="phase-line"></div>
+    </div>
+    <h2>Interaktivitet og JavaScript</h2>
+    <p class="phase-desc">Quiz-svar uten reload, og sanntids-tilbakemelding.</p>
+  </div>
+  <div class="brick-divider"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+
+  <div class="step" data-step="15">
+    <div class="step-header">
+      <div class="step-num-badge">15</div>
+      <div class="step-title-group">
+        <h3>Quiz-svar med fetch() API</h3>
+        <div class="subtitle">Send svar til serveren uten å laste siden på nytt</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Når en bruker klikker et quiz-svar, vil du at knappen skal bli grønn/rød umiddelbart — uten at hele siden lastes på nytt. Dette gjøres med JavaScript's <code>fetch()</code> og et Flask-endepunkt som returnerer JSON.</p>
+      <div class="concept-box">
+        <div class="concept-title">🧠 Hva er JSON?</div>
+        <p>JSON er et dataformat — tenk på det som Python-ordbøker i tekst-form. Flask kan sende JSON tilbake til JavaScript, som kan lese det og oppdatere siden dynamisk.</p>
+      </div>
+      <p>Flask-endepunktet som tar imot quiz-svar:</p>
+      <div class="code-block"><span class="kw">from</span> flask <span class="kw">import</span> jsonify
+
+<span class="kw">@</span>app.route(<span class="str">'/answer/quiz'</span>, methods=[<span class="str">'POST'</span>])
+<span class="kw">@</span>login_required
+<span class="kw">def</span> answer_quiz():
+    data = request.get_json()
+    element_id = data[<span class="str">'element_id'</span>]
+    answer = data[<span class="str">'answer'</span>]
+    
+    element = LearningElement.query.get(element_id)
+    correct = (answer == element.correct_answer)
+    
+    <span class="comment"># Lagre i databasen</span>
+    progress = Progress(user_id=current_user.id,
+                        element_id=element_id, correct=correct)
+    db.session.add(progress)
+    db.session.commit()
+    
+    <span class="kw">return</span> jsonify({<span class="str">'correct'</span>: correct, <span class="str">'right_answer'</span>: element.correct_answer})</div>
+      <p>JavaScript-siden (i topic.html) sender svaret og farger knappene:</p>
+      <div class="code-block">document.querySelectorAll(<span class="str">'.quiz-btn'</span>).forEach(btn => {
+  btn.addEventListener(<span class="str">'click'</span>, <span class="kw">async</span> () => {
+    <span class="kw">const</span> res = <span class="kw">await</span> fetch(<span class="str">'/answer/quiz'</span>, {
+      method: <span class="str">'POST'</span>,
+      headers: {<span class="str">'Content-Type'</span>: <span class="str">'application/json'</span>},
+      body: JSON.stringify({ element_id: btn.dataset.elementId,
+                             answer: btn.dataset.answer })
+    });
+    <span class="kw">const</span> data = <span class="kw">await</span> res.json();
+    btn.classList.add(data.correct ? <span class="str">'correct'</span> : <span class="str">'wrong'</span>);
+    <span class="comment">// Deaktiver alle knapper</span>
+    document.querySelectorAll(<span class="str">`.quiz-btn[data-eid="${btn.dataset.elementId}"]`</span>)
+            .forEach(b => b.disabled = <span class="kw">true</span>);
+  });
+});</div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 6 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-label">
+      <span class="phase-num">FASE 6</span>
+      <div class="phase-line"></div>
+    </div>
+    <h2>Admin-panel</h2>
+    <p class="phase-desc">Verktøyene for å lage og administrere alt innhold.</p>
+  </div>
+  <div class="brick-divider"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+
+  <div class="step" data-step="16">
+    <div class="step-header">
+      <div class="step-num-badge">16</div>
+      <div class="step-title-group">
+        <h3>Beskytt admin-sider</h3>
+        <div class="subtitle">Kun admin-brukeren skal ha tilgang</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Du kan ikke bare bruke <code>@login_required</code> på admin-sider — alle innloggede brukere ville da hatt tilgang. Du trenger en ekstra sjekk:</p>
+      <div class="code-block"><span class="kw">from</span> functools <span class="kw">import</span> wraps
+<span class="kw">from</span> flask <span class="kw">import</span> abort
+
+<span class="kw">def</span> admin_required(f):
+    <span class="kw">@</span>wraps(f)
+    <span class="kw">@</span>login_required
+    <span class="kw">def</span> decorated(*args, **kwargs):
+        <span class="kw">if not</span> current_user.is_admin:
+            abort(403)  <span class="comment"># Forbudt</span>
+        <span class="kw">return</span> f(*args, **kwargs)
+    <span class="kw">return</span> decorated
+
+<span class="kw">@</span>app.route(<span class="str">'/admin'</span>)
+<span class="kw">@</span>admin_required
+<span class="kw">def</span> admin_panel():
+    sections = Section.query.all()
+    <span class="kw">return</span> render_template(<span class="str">'admin/panel.html'</span>, sections=sections)</div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="17">
+    <div class="step-header">
+      <div class="step-num-badge">17</div>
+      <div class="step-title-group">
+        <h3>CRUD-operasjoner — Create, Read, Update, Delete</h3>
+        <div class="subtitle">Alle knapper admin trenger</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>For hvert innholdselement (seksjoner, temaer, lærings&shy;elementer) trenger admin ruter for å opprette, lese, redigere og slette. Mønsteret er alltid det samme:</p>
+      <table class="guide-table">
+        <tr><th>Operasjon</th><th>HTTP-metode</th><th>Eksempel URL</th></tr>
+        <tr><td>Opprett</td><td>POST</td><td><code>/admin/section/new</code></td></tr>
+        <tr><td>Les/vis</td><td>GET</td><td><code>/admin</code></td></tr>
+        <tr><td>Rediger</td><td>GET + POST</td><td><code>/admin/section/3/edit</code></td></tr>
+        <tr><td>Slett</td><td>POST</td><td><code>/admin/section/3/delete</code></td></tr>
+      </table>
+      <p>Sletting gjøres typisk via et lite HTML-skjema med en knapp, siden nettlesere ikke støtter DELETE-forespørsler direkte.</p>
+      <div class="tip-box">
+        <span class="tip-icon">💡</span>
+        <p>For Markdown-forhåndsvisning i admin-panelet: bruk JavaScript-biblioteket <strong>marked.js</strong> (fra en CDN). Lytt på <code>input</code>-hendelsen i tekstfeltet og oppdater en forhåndsvisnings-div med <code>marked.parse(tekst)</code>.</p>
+      </div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 7 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-label">
+      <span class="phase-num">FASE 7</span>
+      <div class="phase-line"></div>
+    </div>
+    <h2>Brukerprofil og statistikk</h2>
+    <p class="phase-desc">Vis fremdrift, besøkte temaer og quiz-resultater.</p>
+  </div>
+  <div class="brick-divider"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+
+  <div class="step" data-step="18">
+    <div class="step-header">
+      <div class="step-num-badge">18</div>
+      <div class="step-title-group">
+        <h3>Bygg profil-routen</h3>
+        <div class="subtitle">Hent statistikk fra databasen for innlogget bruker</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Profilsiden henter statistikk direkte fra databasen for den innloggede brukeren og sender det til malen:</p>
+      <div class="code-block"><span class="kw">@</span>app.route(<span class="str">'/profil'</span>)
+<span class="kw">@</span>login_required
+<span class="kw">def</span> profile():
+    user_id = current_user.id
+    
+    total_elements = LearningElement.query.count()
+    answered = Progress.query.filter_by(user_id=user_id).count()
+    correct = Progress.query.filter_by(user_id=user_id, correct=True).count()
+    visited = TopicVisit.query.filter_by(user_id=user_id).count()
+    
+    <span class="comment"># Hent alle temaer med fremdrift</span>
+    topics = Topic.query.all()
+    topic_stats = []
+    <span class="kw">for</span> topic <span class="kw">in</span> topics:
+        total = len(topic.elements)
+        done = Progress.query.filter_by(user_id=user_id)\
+                       .join(LearningElement)\
+                       .filter(LearningElement.topic_id == topic.id).count()
+        topic_stats.append({<span class="str">'topic'</span>: topic,
+                            <span class="str">'percent'</span>: int(done/total*100) <span class="kw">if</span> total > 0 <span class="kw">else</span> 0})
+    
+    <span class="kw">return</span> render_template(<span class="str">'profile.html'</span>,
+                           answered=answered, correct=correct,
+                           visited=visited, topic_stats=topic_stats)</div>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ -->
+  <!-- PHASE 8 -->
+  <!-- ════════════════════════════════════════ -->
+  <div class="phase">
+    <div class="phase-label">
+      <span class="phase-num">FASE 8</span>
+      <div class="phase-line"></div>
+    </div>
+    <h2>Polishing og lansering</h2>
+    <p class="phase-desc">CSS-styling, feilhåndtering, og testing.</p>
+  </div>
+  <div class="brick-divider"><div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div></div>
+
+  <div class="step" data-step="19">
+    <div class="step-header">
+      <div class="step-num-badge">19</div>
+      <div class="step-title-group">
+        <h3>Style med CSS</h3>
+        <div class="subtitle">Gjør appen visuelt tiltalende</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>CSS-filen din ligger i <code>static/style.css</code>. Her er nøkkel-konseptene du trenger:</p>
+      <ul>
+        <li><strong>position: sticky; top: 0;</strong> — gjør navigasjonslinjen klistret øverst</li>
+        <li><strong>CSS Grid / Flexbox</strong> — for å lage kortlayout til seksjoner og temaer</li>
+        <li><strong>CSS-variabler</strong> — definer farger én gang, bruk overalt: <code>:root &#123; --primary: #7c3aed; &#125;</code></li>
+        <li><strong>Transitions</strong> — glatte animasjoner: <code>transition: background .2s ease;</code></li>
+      </ul>
+      <div class="tip-box">
+        <span class="tip-icon">💡</span>
+        <p>Bruk <strong>Bootstrap</strong> (gratis CSS-rammeverk) for å komme raskt i gang med et pent design. Legg til én linje i <code>&lt;head&gt;</code>-taggen i <code>base.html</code> og du får tilgang til hundrevis av ferdige klasser.</p>
+      </div>
+      <p>For syntaksfarging i kodeblokker: bruk JavaScript-biblioteket <strong>highlight.js</strong> (fra CDN). Det fargelegger automatisk alle <code>&lt;pre&gt;&lt;code&gt;</code>-blokker på siden.</p>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført
+      </button>
+    </div>
+  </div>
+
+  <div class="step" data-step="20">
+    <div class="step-header">
+      <div class="step-num-badge">20</div>
+      <div class="step-title-group">
+        <h3>Kjør og test appen</h3>
+        <div class="subtitle">Den store øyeblikket — se alt fungere</div>
+      </div>
+      <svg class="step-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Legg dette aller nederst i <code>app.py</code>:</p>
+      <div class="code-block"><span class="kw">if</span> __name__ == <span class="str">'__main__'</span>:
+    app.run(debug=True)</div>
+      <p>Kjør i terminalen:</p>
+      <div class="code-block"><span class="cmd">python app.py</span>
+<span class="comment"># Du ser: Running on http://127.0.0.1:5000</span></div>
+      <p>Åpne nettleseren og gå til <code>http://localhost:5000</code>. Du ser appen din!</p>
+      <div class="tip-box">
+        <span class="tip-icon">🎯</span>
+        <p><strong>debug=True</strong> betyr at Flask automatisk starter på nytt når du lagrer endringer i koden. Nettleserfeilmeldinger vises også med full informasjon. Aldri bruk dette i produksjon (når appen er live for ekte brukere).</p>
+      </div>
+      <p><strong>Test-sjekkliste:</strong></p>
+      <ul>
+        <li>Kan du registrere en ny bruker?</li>
+        <li>Kan du logge inn og ut?</li>
+        <li>Kan admin opprette seksjoner, temaer og lærings&shy;elementer?</li>
+        <li>Fungerer quiz-svar med grønn/rød farging?</li>
+        <li>Vises brukerprofilen med korrekt statistikk?</li>
+        <li>Kan admin se brukernes svar?</li>
+      </ul>
+      <button class="complete-btn" onclick="markDone(this)">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Markér som fullført — Prosjektet er ferdig! 🎉
+      </button>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Du har nå alle brikkene du trenger. <strong>Bygg, feil, lær, gjenta.</strong><br>
+  Lykke til med plattformen din! 🚀
+</footer>
+
+<script>
+  // ── ACCORDION ──
+  document.querySelectorAll('.step-header').forEach(header => {
+    header.addEventListener('click', () => {
+      const step = header.closest('.step');
+      const isOpen = step.classList.contains('open');
+      // Close all
+      document.querySelectorAll('.step').forEach(s => s.classList.remove('open'));
+      if (!isOpen) step.classList.add('open');
+    });
+  });
+
+  // ── MARK DONE ──
+  const STORAGE_KEY = 'lp_done_steps';
+  function getSavedSteps() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+  }
+  function saveSteps(arr) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  }
+  function markDone(btn) {
+    const step = btn.closest('.step');
+    const stepNum = step.dataset.step;
+    step.classList.add('done');
+    btn.innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Fullført ✓';
+    const saved = getSavedSteps();
+    if (!saved.includes(stepNum)) { saved.push(stepNum); saveSteps(saved); }
+    updateProgress();
+  }
+  function updateProgress() {
+    const total = document.querySelectorAll('.step').length;
+    const done = document.querySelectorAll('.step.done').length;
+    document.getElementById('progress-fill').style.width = `${(done/total)*100}%`;
+    document.getElementById('step-counter').textContent = `${done} / ${total}`;
+  }
+  // Restore saved
+  getSavedSteps().forEach(stepNum => {
+    const step = document.querySelector(`.step[data-step="${stepNum}"]`);
+    if (step) {
+      step.classList.add('done');
+      const btn = step.querySelector('.complete-btn');
+      if (btn) btn.innerHTML = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Fullført ✓';
+    }
+  });
+  updateProgress();
+
+  // ── SCROLL REVEAL ──
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }});
+  }, { threshold: 0.05 });
+  document.querySelectorAll('.step').forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

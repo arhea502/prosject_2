@@ -11,6 +11,8 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
 
+
+
 @app.template_filter('from_json')
 def from_json_filter(value):
     return json.loads(value) if value else []
